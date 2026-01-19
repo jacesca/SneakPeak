@@ -1,0 +1,64 @@
+import boto3
+import zipfile
+import io
+
+
+# Initialize the S3 client
+s3_client = boto3.client('s3')
+
+# Configuration variables
+source_bucket = 'your-source-bucket'
+destination_bucket = 'your-destination-bucket'
+search_string = 'filter-string'  # Define the string to filter filenames inside the zip  # noqa
+zip_file_extension = '.zip'  # Extension for zip files
+
+
+# Function to list all zip files in the S3 bucket
+def list_zip_files(bucket):
+    response = s3_client.list_objects_v2(Bucket=bucket)
+    zip_files = [item['Key'] for item in response.get('Contents', []) if item['Key'].endswith(zip_file_extension)]   # noqa
+    return zip_files
+
+
+# Function to download a zip file from S3 into memory
+def download_zip_from_s3(bucket, key):
+    zip_obj = s3_client.get_object(Bucket=bucket, Key=key)
+    buffer = io.BytesIO(zip_obj['Body'].read())
+    return buffer
+
+
+# Function to decompress and upload specific files to the same S3 location
+def decompress_and_upload(buffer, zip_key, destination_bucket, search_string):
+    with zipfile.ZipFile(buffer) as z:
+        for file_info in z.infolist():
+            # Check if the file matches the search string
+            if search_string in file_info.filename:
+                # Extract the file and upload it back to S3
+                with z.open(file_info.filename) as f:
+                    new_key = f"{zip_key.replace('.zip', '')}/{file_info.filename}"  # Folder-like structure in S3   # noqa
+                    s3_client.put_object(Bucket=destination_bucket, Key=new_key, Body=f.read())   # noqa
+                    print(f'File {file_info.filename} uploaded to {new_key}')
+
+
+# Function to delete the zip file from S3 after processing
+def delete_zip_file(bucket, zip_key):
+    s3_client.delete_object(Bucket=bucket, Key=zip_key)
+    print(f'Zip file {zip_key} deleted from {bucket}')
+
+
+# Main function to process all zip files in the bucket
+def process_all_zip_files(bucket, search_string):
+    zip_files = list_zip_files(bucket)
+
+    for zip_file_key in zip_files:
+        print(f"Processing {zip_file_key}...")
+        # Download the zip file into memory
+        buffer = download_zip_from_s3(bucket, zip_file_key)
+        # Decompress and upload specific files back to S3
+        decompress_and_upload(buffer, zip_file_key, bucket, search_string)
+        # Delete the zip file after processing
+        delete_zip_file(bucket, zip_file_key)
+
+
+# Run the script
+process_all_zip_files(source_bucket, search_string)
