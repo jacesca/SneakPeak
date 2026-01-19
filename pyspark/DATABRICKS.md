@@ -488,5 +488,31 @@ def regional_sales():
   )
 ```
 
+### SORT
+```
+from pyspark.sql.functions import desc
+
+## 1. Using pyspark.sql.functions.desc()
+# Sort by a single column in descending order
+sorted_df = df.sort(desc("column_name"))
+# or
+sorted_df = df.orderBy(desc("column_name"))
+
+## 2. Using the .desc() method on a Column object
+# Sort by a single column in descending order
+sorted_df = df.sort(df.column_name.desc())
+# or
+sorted_df = df.orderBy(df.column_name.desc())
+
+## 3. Using the ascending=False parameter
+# Sort by a single column in descending order
+sorted_df = df.sort("column_name", ascending=False)
+# or
+sorted_df = df.orderBy("column_name", ascending=False)
+
+# Sort by multiple columns all in descending order
+sorted_df = df.orderBy(["col1", "col2"], ascending=False)
+```
+
 **PARQUET (COL BASE) - AVRO (ROW BASE, OPTIMIZED FOR STREAMING) - DELTA (COL BASE, ACID)**
 
