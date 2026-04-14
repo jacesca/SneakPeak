@@ -516,3 +516,10 @@ sorted_df = df.orderBy(["col1", "col2"], ascending=False)
 
 **PARQUET (COL BASE) - AVRO (ROW BASE, OPTIMIZED FOR STREAMING) - DELTA (COL BASE, ACID)**
 
+
+*** Z-ORDER ***
+```
+OPTIMIZE orders 
+WHERE year = 2023 AND month = 9
+ZORDER BY (day)
+```
